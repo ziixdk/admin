@@ -347,9 +347,16 @@ JS;
                 'text' => $this->label,
             ],
             'classNames' => [
-                'containerOuter' => [
-                    'choices', $this->getElementClassString()
-                ],
+                // Choices feeds every entry to classList.add(), which rejects a
+                // token containing whitespace. A field inside a nested form has
+                // more than one element class ("participants user_id"), so the
+                // class string has to be split into separate tokens here.
+                // getElementClassString() returns an array for fields with an
+                // associative element class, hence the flatten first.
+                'containerOuter' => array_merge(
+                    ['choices'],
+                    preg_split('/\s+/', implode(' ', (array) $this->getElementClassString()), -1, PREG_SPLIT_NO_EMPTY)
+                ),
             ],
         ], $this->config);
         $configs = json_encode($configs);
