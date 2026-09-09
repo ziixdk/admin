@@ -28,6 +28,14 @@ abstract class RowAction extends GridAction
     protected $asColumn = false;
 
     /**
+     * Link target for actions rendered as a plain href. Null keeps the link in
+     * the same window.
+     *
+     * @var string|null
+     */
+    public $target = null;
+
+    /**
      * Get primary key value of current row.
      *
      * @return mixed
@@ -123,6 +131,20 @@ abstract class RowAction extends GridAction
         return $modelClass::findOrFail($key);
     }
 
+    /**
+     * Open this action in a new tab.
+     *
+     * @param string|null $target
+     *
+     * @return $this
+     */
+    public function target($target = '_blank')
+    {
+        $this->target = $target;
+
+        return $this;
+    }
+
     public function display($value)
     {
     }
@@ -138,10 +160,14 @@ abstract class RowAction extends GridAction
         $icon = $this->getIcon();
 
         if ($href = $this->href()) {
-            if($linkClass == 'dropdown-item'){
-                return "<a href='{$href}' target='_blank' class='{$linkClass}' title='{$this->name()}'>{$icon}<span class='label'>{$this->name()}</span></a>";
-            }
-            return "<a href='{$href}' class='{$linkClass}' title='{$this->name()}'>{$icon}<span class='label'>{$this->name()}</span></a>";
+            // Opening in a new tab is something an action asks for with target(),
+            // not something it gets for being drawn as a dropdown item. Keying it
+            // off the display style sent the built in Show and Edit links - which
+            // have always belonged in the same window - to a new tab in every grid
+            // using DropdownActions.
+            $target = $this->target ? " target='{$this->target}'" : '';
+
+            return "<a href='{$href}'{$target} class='{$linkClass}' title='{$this->name()}'>{$icon}<span class='label'>{$this->name()}</span></a>";
         }
 
         $this->addScript();
