@@ -232,21 +232,34 @@ JS;
             'placeholder'        => $this->label,
         ], $this->config);
 
-        $this->additional_script = <<<JS
-            let elm = document.querySelector("{$this->getElementClassSelector()}");
-            var lookupTimeout;
-            elm.addEventListener('search', function(event) {
-                clearTimeout(lookupTimeout);
-                lookupTimeout = setTimeout(function(){
-                    var query = {$this->choicesObjName()}.input.value;
-                    admin.ajax.post("{$url}",{query:query},function(data){
-                        {$this->choicesObjName()}.setChoices(data.data, '{$idField}', '{$textField}', true);
-                    })
-                }, 250);
-            });
+        $obj = $this->choicesObjName();
 
-            elm.addEventListener('choice', function(event) {
-                {$this->choicesObjName()}.setChoices([], '{$idField}', '{$textField}', true);
+        // Bound per widget rather than to the first one on the page, so the search
+        // works in every row of a hasMany table and in rows added after load.
+        $this->additional_script = <<<JS
+            {$obj}_all.forEach(function (choices) {
+                var element = choices.passedElement.element;
+
+                if (element.dataset.choicesAjaxBound) {
+                    return;
+                }
+
+                element.dataset.choicesAjaxBound = '1';
+
+                var lookupTimeout;
+
+                element.addEventListener('search', function () {
+                    clearTimeout(lookupTimeout);
+                    lookupTimeout = setTimeout(function () {
+                        admin.ajax.post("{$url}", {query: choices.input.value}, function (data) {
+                            choices.setChoices(data.data, '{$idField}', '{$textField}', true);
+                        });
+                    }, 250);
+                });
+
+                element.addEventListener('choice', function () {
+                    choices.setChoices([], '{$idField}', '{$textField}', true);
+                });
             });
         JS;
 
@@ -362,8 +375,57 @@ JS;
         $configs = json_encode($configs);
 
         if (!$this->native && $this->allowedChoicesJs()) {
-            $this->script .= 'var '.$this->choicesObjName()." = new Choices('{$this->getElementClassSelector()}',{$configs});";
-            $this->script .= $this->additional_script;
+            $obj      = $this->choicesObjName();
+            $selector = $this->getElementClassSelector();
+            $extra    = $this->additional_script;
+
+            // Choices resolves a string selector with querySelector, so it only ever
+            // bound the first match. That is invisible on an ordinary form, but a
+            // hasMany table renders this field once per row and NestedForm gives
+            // every row the same element class, so only the first row became a
+            // widget and the rest stayed plain selects.
+            //
+            // Emitting the script per row does not help: the rows produce identical
+            // scripts and HasAssets::script() runs them through unique(), so exactly
+            // one copy survives. That copy therefore has to bind every element it
+            // finds, and stay harmless when it does run more than once - hence the
+            // querySelectorAll, the data flag, and the function wrapper that keeps
+            // the declarations below out of the shared scope.
+            $this->script .= <<<JS
+(function () {
+    var elements = document.querySelectorAll('{$selector}');
+
+    if (!elements.length) {
+        return;
+    }
+
+    window.{$obj}_all = window.{$obj}_all || [];
+
+    elements.forEach(function (element) {
+        if (element.dataset.choicesBound) {
+            return;
+        }
+
+        element.dataset.choicesBound = '1';
+
+        var instance = new Choices(element, {$configs});
+
+        window.{$obj}_all.push(instance);
+
+        if (!window.{$obj}) {
+            window.{$obj} = instance;
+        }
+    });
+
+    // Kept so the scripts below, which were written against a single widget,
+    // keep referring to the first one exactly as they did before.
+    var {$obj} = window.{$obj};
+    var {$obj}_all = window.{$obj}_all;
+    var elm = elements[0];
+
+    {$extra}
+})();
+JS;
         }
 
         if ($this->options instanceof \Closure) {
