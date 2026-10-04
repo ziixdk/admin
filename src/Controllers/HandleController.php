@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Collection;
+use Throwable;
 use ZiiX\Admin\Actions\Action;
 use ZiiX\Admin\Actions\GridAction;
 use ZiiX\Admin\Actions\Response;
@@ -90,7 +91,10 @@ class HandleController extends Controller
             $response = $action->validate($request)->handle(
                 ...$this->resolveActionArgs($request, ...$arguments)
             );
-        } catch (Exception $exception) {
+        } catch (Throwable $exception) {
+            // Throwable rather than Exception: a TypeError or any other Error
+            // used to escape this and leave the browser with a bare 500, which
+            // the grid shows as nothing happening at all.
             return Response::withException($exception)->send();
         }
 

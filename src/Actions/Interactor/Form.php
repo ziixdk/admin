@@ -2,6 +2,7 @@
 
 namespace ZiiX\Admin\Actions\Interactor;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\View;
@@ -144,10 +145,34 @@ class Form extends Interactor
     {
         // return an actual form instance instead of the interactor
         if (empty($this->form)) {
-            $this->form = new ModalForm($this);
+            $this->form = new ModalForm($this->formModel());
         }
 
         return $this->form;
+    }
+
+    /**
+     * The model that stands in for the form's own record.
+     *
+     * Form::model() is typed to an Eloquent model, and every field asks the
+     * form for it while building its validation rules. Handing it the
+     * interactor meant any action with a field died with a TypeError before
+     * its handle() was ever reached. Row actions have the row itself by then;
+     * the others get an empty model, which carries no key, so rules are left
+     * exactly as they were written.
+     *
+     * @return Model
+     */
+    protected function formModel(): Model
+    {
+        $row = $this->getRow();
+
+        if ($row instanceof Model) {
+            return $row;
+        }
+
+        return new class() extends Model {
+        };
     }
 
     /**
