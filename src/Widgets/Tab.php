@@ -42,6 +42,29 @@ class Tab extends Widget implements Renderable
      *
      * @return $this
      */
+    /**
+     * The anchor a tab is reached by.
+     *
+     * The title went in as written, so a tab called "AI connection (MCP)"
+     * became href="#AI connection (MCP)" - not a valid fragment, and the tab
+     * could not be clicked at all. Slugged, any title works; a numeric or
+     * non-latin one still gets something usable rather than an empty anchor.
+     *
+     * @param string $title
+     *
+     * @return string
+     */
+    protected static function tabRef($title): string
+    {
+        $ref = \Illuminate\Support\Str::slug((string) $title);
+
+        if ($ref === '') {
+            $ref = 'tab-'.substr(md5((string) $title), 0, 8);
+        }
+
+        return is_numeric($ref) ? '_'.$ref : $ref;
+    }
+
     public function add($title, $content, $active = false, $id = null)
     {
         if ($active) {
@@ -50,7 +73,7 @@ class Tab extends Widget implements Renderable
 
         $this->data['tabs'][] = [
             'id'      => $id ?: mt_rand(),
-            'ref'     => is_numeric($title) ? '_'.$title : $title,
+            'ref'     => static::tabRef($title),
             'title'   => $title,
             'content' => $content,
             'type'    => static::TYPE_CONTENT,
