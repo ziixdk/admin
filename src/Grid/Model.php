@@ -533,10 +533,16 @@ class Model
         }
 
         $columnNameContainsDots = Str::contains($columnName, '.');
-        $isRelation = $this->queries->contains(function ($query) use ($columnName) {
-            return $query['method'] === 'with' && in_array($columnName, $query['arguments'], true);
-        });
-        if ($columnNameContainsDots === true && $isRelation) {
+
+        // Asked of the model rather than of the queries. This used to look for
+        // the whole dotted name among the arguments of with(), which is given a
+        // relation name - "genus", never "genus.name" - so it never matched and
+        // every relation sort fell through to the json branch below, ordering by
+        // JSON_EXTRACT(genus, '$.name') on a table that has no such column. The
+        // grid swallowed the error and drew an empty list.
+        $isRelation = $columnNameContainsDots === true && $this->isSortableRelation(Str::before($columnName, '.'));
+
+        if ($isRelation === true) {
             $this->setRelationSort($columnName);
         } else {
             $this->resetOrderBy();
@@ -579,31 +585,63 @@ class Model
     {
         list($relationName, $relationColumn) = explode('.', $column);
 
-        if ($this->queries->contains(function ($query) use ($relationName) {
-            return $query['method'] == 'with' && in_array($relationName, $query['arguments']);
-        })) {
-            $relation = $this->model->$relationName();
+        // No with() needed. Requiring one meant a grid that shows a relation
+        // column without eager loading it could not sort on it at all, and said
+        // so by quietly doing nothing.
+        $relation = $this->model->$relationName();
 
-            $this->queries->push([
-                'method'    => 'select',
-                'arguments' => [$this->model->getTable().'.*'],
-            ]);
+        $this->queries->push([
+            'method'    => 'select',
+            'arguments' => [$this->model->getTable().'.*'],
+        ]);
 
-            $this->queries->push([
-                'method'    => 'join',
-                'arguments' => $this->joinParameters($relation),
-            ]);
+        $this->queries->push([
+            'method'    => 'join',
+            'arguments' => $this->joinParameters($relation),
+        ]);
 
-            $this->resetOrderBy();
+        $this->resetOrderBy();
 
-            $this->queries->push([
-                'method'    => 'orderBy',
-                'arguments' => [
-                    $relation->getRelated()->getTable().'.'.$relationColumn,
-                    $this->sort['type'],
-                ],
-            ]);
+        $this->queries->push([
+            'method'    => 'orderBy',
+            'arguments' => [
+                $relation->getRelated()->getTable().'.'.$relationColumn,
+                $this->sort['type'],
+            ],
+        ]);
+    }
+
+    /**
+     * Whether this name is a relation on the model that a sort can join to.
+     *
+     * Anything else - a json column, a name that is not a relation at all, or a
+     * relation joinParameters() cannot build a join for - is left to the caller
+     * to handle, so a column that cannot be sorted leaves the list alone instead
+     * of emptying it.
+     *
+     * @param string $name
+     *
+     * @return bool
+     */
+    protected function isSortableRelation($name)
+    {
+        if (!method_exists($this->model, $name)) {
+            return false;
         }
+
+        try {
+            $relation = $this->model->$name();
+
+            if (!$relation instanceof Relation) {
+                return false;
+            }
+
+            $this->joinParameters($relation);
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -638,7 +676,9 @@ class Model
 
             return [
                 $relatedTable,
-                $relation->{$foreignKeyMethod}(),
+                // Qualified: the foreign key sits on the parent table, and the
+                // two tables can both carry a column of that name.
+                $this->model->getTable().'.'.$relation->{$foreignKeyMethod}(),
                 '=',
                 $relatedTable.'.'.$relation->getRelated()->getKeyName(),
             ];
