@@ -81,6 +81,14 @@
                         admin.grid.inline_edit.functions[triggerId].shown(el,popover.tip);
                     }
                 }
+
+                // Bootstrap places the popover before this event, so it measured
+                // an empty container. A hook above can fill it - the date field
+                // builds an inline flatpickr about 310px tall - and because the
+                // popover is anchored at its bottom edge it then grows upwards,
+                // off the top of the window. Re-measure so Popper can flip it
+                // below the row when there is no room above.
+                popover.update();
             })
 
             el.addEventListener('click', function (event) {
