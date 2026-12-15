@@ -167,6 +167,55 @@ if (!function_exists('admin_trans')) {
     }
 }
 
+if (!function_exists('admin_text')) {
+    /**
+     * Translate an admin text, or use the given English text when the site's
+     * language files do not have the key yet. Sites keep their own copy of
+     * the language files, so a key added to the package reaches them late.
+     *
+     * @param string $key
+     * @param string $fallback
+     * @param array  $replace
+     *
+     * @return string
+     */
+    function admin_text($key, $fallback, $replace = [])
+    {
+        $line = __($key, $replace);
+
+        if (!is_string($line) || $line === $key) {
+            $line = $fallback;
+            foreach ($replace as $name => $value) {
+                $line = str_replace(':'.$name, $value, $line);
+            }
+        }
+
+        return $line;
+    }
+}
+
+if (!function_exists('admin_menu_title')) {
+    /**
+     * The title of a menu item as shown in the sidebar: a translation from
+     * admin.menu_titles, else the title itself translated as a key.
+     *
+     * @param string|null $title
+     *
+     * @return string
+     */
+    function admin_menu_title($title)
+    {
+        $title = (string) $title;
+        $key = 'admin.menu_titles.'.trim(str_replace(' ', '_', strtolower($title)));
+
+        if ($title !== '' && \Illuminate\Support\Facades\Lang::has($key)) {
+            return __($key);
+        }
+
+        return admin_trans($title);
+    }
+}
+
 if (!function_exists('array_delete')) {
     /**
      * Delete from array by value.

@@ -110,4 +110,12 @@ return [
     'prev'                   => 'Prev',
     'next'                   => 'Next',
     'quick_create'           => 'Quick create',
+    'root'                   => 'Top level',
+    'home'                   => 'Home',
+    'icon_help'              => 'For more icons please see',
+    'log_user'               => 'User',
+    'log_method'             => 'Method',
+    'log_path'               => 'Path',
+    'log_ip'                 => 'IP',
+    'log_input'              => 'Input',
 ];

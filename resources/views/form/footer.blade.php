@@ -9,7 +9,7 @@
     <div class="col-md-{{$width['field']}} d-flex justify-content-end ">
         @if(in_array('reset', $buttons))
         <div class="flex-grow-1 ">
-            <button type="reset" class="btn btn-warning">{{ trans('admin.reset') }}</button>
+            <button type="reset" class="btn btn-light">{{ trans('admin.reset') }}</button>
         </div>
         @endif
 

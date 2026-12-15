@@ -25,7 +25,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="submit" class="btn btn-primary submit">{{ trans('admin.submit') }}</button>
-                    <button type="reset" class="btn btn-warning pull-left">{{ trans('admin.reset') }}</button>
+                    <button type="reset" class="btn btn-light me-auto">{{ trans('admin.reset') }}</button>
                 </div>
             </form>
         </div>

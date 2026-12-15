@@ -60,7 +60,7 @@
 						@endif
 
 						<div class="clearfix">
-							<button type="submit" class="btn float-end btn-secondary">{{ __('admin.login') }}</button>
+							<button type="submit" class="btn float-end btn-primary">{{ __('admin.login') }}</button>
 						</div>
 
 					</form>

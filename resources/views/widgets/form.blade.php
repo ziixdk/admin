@@ -17,16 +17,16 @@
         <div class="row">
             <div class="col-md-{{$width['label']}}"></div>
 
-            <div class="col-md-{{$width['field']}}">
+            <div class="col-md-{{$width['field']}} d-flex">
                 @if(in_array('reset', $buttons))
-                <div class="btn-group pull-left">
-                    <button type="reset" class="btn btn-warning pull-right">{{ trans('admin.reset') }}</button>
+                <div class="btn-group me-auto">
+                    <button type="reset" class="btn btn-light">{{ trans('admin.reset') }}</button>
                 </div>
                 @endif
 
                 @if(in_array('submit', $buttons))
-                <div class="btn-group pull-right">
-                    <button type="submit" class="btn btn-info pull-right">{{ trans('admin.submit') }}</button>
+                <div class="btn-group ms-auto">
+                    <button type="submit" class="btn btn-primary">{{ trans('admin.submit') }}</button>
                 </div>
                 @endif
             </div>

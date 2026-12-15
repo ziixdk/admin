@@ -33,5 +33,13 @@
 }
 
 .text-dotted{
-    text-decoration-style:dotted;
+    text-decoration: underline dotted;
+}
+
+/* bootstrap 3 names still used by views and sites */
+.pull-right {
+    float: right !important;
+}
+.pull-left {
+    float: left !important;
 }

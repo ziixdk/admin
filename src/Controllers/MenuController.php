@@ -37,7 +37,7 @@ class MenuController extends Controller
                     $permissionModel = config('admin.database.permissions_model');
                     $roleModel = config('admin.database.roles_model');
 
-                    $form->select('parent_id', trans('admin.parent_id'))->options($menuModel::selectOptions());
+                    $form->select('parent_id', trans('admin.parent_id'))->options($this->parentOptions());
                     $form->text('title', trans('admin.title'))->rules('required');
                     $form->icon('icon', trans('admin.icon'))->default('fa-bars')->rules('required')->help($this->iconHelp());
                     $form->text('uri', trans('admin.uri'));
@@ -76,16 +76,19 @@ class MenuController extends Controller
         $tree->disableCreate();
 
         $tree->branch(function ($branch) {
-            $payload = "<i class='{$branch['icon']}'></i>&nbsp;<strong>{$branch['title']}</strong>";
+            $payload = '<i class="'.e($branch['icon']).'"></i>&nbsp;<strong>'.e(admin_menu_title($branch['title'])).'</strong>';
 
             if (!isset($branch['children'])) {
                 if (url()->isValidUrl($branch['uri'])) {
                     $uri = $branch['uri'];
+                    $shown = $uri;
                 } else {
                     $uri = admin_url($branch['uri']);
+                    // the path is enough: every item lives on this site
+                    $shown = parse_url($uri, PHP_URL_PATH) ?: '/';
                 }
 
-                $payload .= "&nbsp;&nbsp;&nbsp;<a href=\"$uri\" class=\"dd-nodrag\">$uri</a>";
+                $payload .= '&nbsp;&nbsp;&nbsp;<a href="'.e($uri).'" class="dd-nodrag" title="'.e($uri).'">'.e($shown).'</a>';
             }
 
             return $payload;
@@ -125,7 +128,7 @@ class MenuController extends Controller
 
         $form->display('id', 'ID');
 
-        $form->select('parent_id', trans('admin.parent_id'))->options($menuModel::selectOptions());
+        $form->select('parent_id', trans('admin.parent_id'))->options($this->parentOptions());
         $form->text('title', trans('admin.title'))->rules('required');
         $form->icon('icon', trans('admin.icon'))->default('fa-bars')->rules('required')->help($this->iconHelp());
         $form->text('uri', trans('admin.uri'));
@@ -147,6 +150,30 @@ class MenuController extends Controller
      */
     protected function iconHelp()
     {
-        return 'For more icons please see <a href="http://fontawesome.io/icons/" target="_blank">http://fontawesome.io/icons/</a>';
+        return e(admin_text('admin.icon_help', 'For more icons please see')).' <a href="http://fontawesome.io/icons/" target="_blank">fontawesome.io/icons</a>';
+    }
+
+    /**
+     * The menu items a new or edited item can be placed under, titled as in the sidebar.
+     *
+     * @return array
+     */
+    protected function parentOptions()
+    {
+        $menuModel = config('admin.database.menu_model');
+
+        $options = $menuModel::selectOptions(null, admin_text('admin.root', 'Top level'));
+
+        foreach ($options as $id => $label) {
+            if ($id === 0) {
+                continue;
+            }
+            // the label is the tree prefix followed by the title
+            $options[$id] = preg_replace_callback('/^((?:&nbsp;|┝|\s)*)(.*)$/su', function ($m) {
+                return $m[1].admin_menu_title($m[2]);
+            }, $label);
+        }
+
+        return $options;
     }
 }

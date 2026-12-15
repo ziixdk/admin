@@ -41,6 +41,14 @@
     display: none;
 }
 
+/* toolbar above a grid: when it wraps on a small screen, the rows keep apart */
+.grid-toolbar > [class*="col"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
 /*---------------------------------------------------------*/
 /* filter */
 /*---------------------------------------------------------*/
@@ -207,33 +215,45 @@ body .table.allow-wrap tr td{
     }
 
 
-    .column-__actions__ {
-        width: auto;
+    /* the actions stay in their own column, pinned to the right edge while the rest scrolls */
+    th.column-__actions__,
+    td.column-__actions__ {
+        position: sticky;
+        right: 0;
+        z-index: 1;
+        width: 1%;
         white-space: nowrap;
-    }
-
-    .__actions__div {
-        margin-top: -1.98rem;
-        height: 3.9rem;
-        line-height: 3.2rem;
+        text-align: right;
         padding-right: 0.75rem;
-        position: absolute;
-        right: 0px;
-        background: rgb(255, 255, 255);
-        background: linear-gradient(
-            90deg,
-            rgba(255, 255, 255, 0) 0%,
-            rgba(255, 255, 255, 1) 30%
-        );
-        padding-left: 2rem;
+        background-color: #fff;
     }
 
     th.column-__actions__ {
+        /* the same tint as the other headers, but opaque */
+        background: linear-gradient(var(--bs-table-striped-bg), var(--bs-table-striped-bg)), #fff;
+    }
 
-        min-width: 160px;
-        min-width: 11rem;
-        text-align: right;
-        padding-right: 5.2rem;
+    td.column-__actions__::before,
+    th.column-__actions__::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -1rem;
+        width: 1rem;
+        pointer-events: none;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 1));
+    }
+
+    td.column-__actions__.dropdown-open {
+        z-index: 3;
+    }
+
+    .__actions__div {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.15rem;
     }
 }
 
@@ -247,7 +267,7 @@ body .table.allow-wrap tr td{
     border-radius: 3px;
     color: var(--table-color);
     cursor:pointer;
-    text-decoration-style: dotted;
+    text-decoration: underline dotted;
 }
 
 .ie-wrap>a:hover {

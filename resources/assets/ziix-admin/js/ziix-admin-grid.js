@@ -7,14 +7,21 @@
         selected : [], // array with selected items
 
         init : function(){
-          // allow dropdown to extend outside responsive table
+            // a row's dropdown opens over the rows below it: their actions cells
+            // are pinned too, so the open one is lifted above them
             let table = document.querySelector('.table-responsive');
             if (table){
                 table.addEventListener('show.bs.dropdown', function (event) {
-                    document.querySelector('.table-responsive').style.overflow = "inherit";
+                    let cell = event.target.closest('td');
+                    if (cell){
+                        cell.classList.add('dropdown-open');
+                    }
                 });
-                table.addEventListener('hide.bs.dropdown', function (event) {
-                    document.querySelector('.table-responsive').style.overflow = "auto";
+                table.addEventListener('hidden.bs.dropdown', function (event) {
+                    let cell = event.target.closest('td');
+                    if (cell){
+                        cell.classList.remove('dropdown-open');
+                    }
                 });
             }
         },
