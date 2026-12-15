@@ -46,6 +46,8 @@ class Expand extends AbstractDisplayer
     {
         $renderable = str_replace('\\', '_', $this->renderable);
 
-        return route('admin.handle-renderable', compact('renderable'));
+        $_sig = \ZiiX\Admin\Auth\HandleSignature::sign('renderable', $renderable);
+
+        return route('admin.handle-renderable', compact('renderable', '_sig'));
     }
 }

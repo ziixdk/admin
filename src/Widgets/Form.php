@@ -203,7 +203,7 @@ class Form implements Renderable
      */
     public function sanitize()
     {
-        foreach (['_form_', '_token'] as $key) {
+        foreach (['_form_', '_sig_', '_token'] as $key) {
             request()->request->remove($key);
         }
 
@@ -485,6 +485,7 @@ SCRIPT;
             $this->method('POST');
             $this->action(admin_url('_handle_form_'));
             $this->hidden('_form_')->default(get_called_class());
+            $this->hidden('_sig_')->default(\ZiiX\Admin\Auth\HandleSignature::sign('form', get_called_class()));
         }
     }
 

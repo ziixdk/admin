@@ -13,6 +13,8 @@ use ZiiX\Admin\Actions\Action;
 use ZiiX\Admin\Actions\GridAction;
 use ZiiX\Admin\Actions\Response;
 use ZiiX\Admin\Actions\RowAction;
+use ZiiX\Admin\Auth\HandleSignature;
+use ZiiX\Admin\Grid\Selectable;
 use ZiiX\Admin\Widgets\Form;
 
 class HandleController extends Controller
@@ -24,6 +26,10 @@ class HandleController extends Controller
      */
     public function handleForm(Request $request)
     {
+        if (!HandleSignature::valid('form', $request->get('_form_'), [], $request->get('_sig_'))) {
+            abort(403, __('admin.deny'));
+        }
+
         $form = $this->resolveForm($request);
 
         if ($errors = $form->validate($request)) {
@@ -48,7 +54,7 @@ class HandleController extends Controller
 
         $formClass = $request->get('_form_');
 
-        if (!class_exists($formClass)) {
+        if (!class_exists($formClass) || !is_subclass_of($formClass, Form::class)) {
             throw new Exception("Form [{$formClass}] does not exist.");
         }
 
@@ -69,6 +75,16 @@ class HandleController extends Controller
      */
     public function handleAction(Request $request)
     {
+        $signed = HandleSignature::valid(
+            'action',
+            $request->get('_action'),
+            [(string) $request->get('_model', '')],
+            $request->get('_sig')
+        );
+        if (!$signed) {
+            return (new Response())->toastr()->error(__('admin.deny'))->send();
+        }
+
         $action = $this->resolveActionInstance($request);
 
         $model = null;
@@ -118,8 +134,15 @@ class HandleController extends Controller
 
         $actionClass = str_replace('_', '\\', $request->get('_action'));
 
-        if (!class_exists($actionClass)) {
-            throw new Exception("Form [{$actionClass}] does not exist.");
+        if (!class_exists($actionClass) || !is_subclass_of($actionClass, Action::class)) {
+            throw new Exception("Action [{$actionClass}] does not exist.");
+        }
+
+        // A grid action loads its row from the model the request names. Only a
+        // model will do - the class name used to be taken as it came.
+        $modelClass = str_replace('_', '\\', (string) $request->get('_model', ''));
+        if ($modelClass !== '' && !is_subclass_of($modelClass, Model::class)) {
+            throw new Exception('Invalid action request.');
         }
 
         /** @var GridAction $form */
@@ -157,18 +180,22 @@ class HandleController extends Controller
     public function handleSelectable(Request $request)
     {
         $class = $request->get('selectable');
-        $args = $request->get('args', []);
+        $args = HandleSignature::normalizeArgs((array) $request->get('args', []));
+
+        if (!HandleSignature::valid('selectable', $class, $args, $request->get('_sig'))) {
+            abort(403, __('admin.deny'));
+        }
 
         $class = str_replace('_', '\\', $class);
 
-        if (class_exists($class)) {
+        if (class_exists($class) && is_subclass_of($class, Selectable::class)) {
             /** @var \ZiiX\Admin\Grid\Selectable $selectable */
             $selectable = new $class(...array_values($args));
 
             return $selectable->render();
         }
 
-        return $class;
+        abort(404);
     }
 
     /**
@@ -181,15 +208,19 @@ class HandleController extends Controller
         $class = $request->get('renderable');
         $key = $request->get('key');
 
+        if (!HandleSignature::valid('renderable', $class, [], $request->get('_sig'))) {
+            abort(403, __('admin.deny'));
+        }
+
         $class = str_replace('_', '\\', $class);
 
-        if (class_exists($class)) {
+        if (class_exists($class) && is_subclass_of($class, Renderable::class)) {
             /** @var Renderable $selectable */
             $renderable = new $class();
 
             return $renderable->render($key);
         }
 
-        return $class;
+        abort(404);
     }
 }

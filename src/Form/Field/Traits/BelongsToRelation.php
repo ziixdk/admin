@@ -63,7 +63,10 @@ trait BelongsToRelation
         $multiple = !empty($this->multiple) ? 1 : 0;
         $args = [$multiple];
 
-        return route('admin.handle-selectable', compact('selectable', 'args'));
+        $args = \ZiiX\Admin\Auth\HandleSignature::normalizeArgs($args);
+        $_sig = \ZiiX\Admin\Auth\HandleSignature::sign('selectable', $selectable, $args);
+
+        return route('admin.handle-selectable', compact('selectable', 'args', '_sig'));
     }
 
     /**

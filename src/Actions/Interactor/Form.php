@@ -326,7 +326,8 @@ class Form extends Interactor
             'url'           => $this->action->getHandleRoute(),
             '_key'          => $this->getKey(),
             '_action'       => $this->action->getCalledClass(),
-            '_model'        => $this->action->parameters()['_model'],
+            '_model'        => $this->action->parameters()['_model'] ?? '',
+            '_sig'          => $this->action->handleSignature(),
         ];
 
         $modal = view('admin::actions.form.modal', $data)->render();

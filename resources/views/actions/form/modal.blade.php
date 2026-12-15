@@ -9,6 +9,7 @@
                 <input type="hidden" name="_action" value="{{$_action}}">
                 <input type="hidden" name="_model" value="{{$_model}}">
                 <input type="hidden" name="_key" value="{{$_key}}">
+                <input type="hidden" name="_sig" value="{{$_sig}}">
                 <div class="modal-body">
                     {!! $field_html !!}
                 </div>

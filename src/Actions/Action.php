@@ -280,6 +280,21 @@ abstract class Action implements Renderable
     }
 
     /**
+     * Signs this action, and the model it acts on, for the admin the page is
+     * drawn for. _handle_action_ runs nothing without it - see HandleSignature.
+     *
+     * @return string
+     */
+    public function handleSignature()
+    {
+        return \ZiiX\Admin\Auth\HandleSignature::sign(
+            'action',
+            $this->getCalledClass(),
+            [(string) ($this->parameters()['_model'] ?? '')]
+        );
+    }
+
+    /**
      * @return string
      */
     protected function getModelClass()
@@ -354,7 +369,7 @@ abstract class Action implements Renderable
             }
         }
 
-        $parameters = json_encode($this->parameters());
+        $parameters = json_encode(array_merge($this->parameters(), ['_sig' => $this->handleSignature()]));
         $ajaxMethod = strtolower($this->method);
 
         $script = <<<SCRIPT
