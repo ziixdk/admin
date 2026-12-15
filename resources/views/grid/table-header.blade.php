@@ -8,7 +8,7 @@
 
 	<div class="container-fluid card-header no-border">
         @if ( $grid->showTools() || $grid->showExportBtn() || $grid->showCreateBtn() )
-        <div class="row">
+        <div class="row gy-2 grid-toolbar">
             <div class="col-auto me-auto">
                 {!! $grid->renderCreateButton() !!}
                 @if ( $grid->showTools() )

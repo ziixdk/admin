@@ -1,9 +1,9 @@
 <li class="dd-item" data-id="{{ $branch[$keyName] }}">
     <div class="dd-handle">
-        {!! $branchCallback($branch) !!}
-        <span class="pull-right dd-nodrag">
-            <a href="{{ url("$path/$branch[$keyName]/edit").$branchQuery }}"><i class="icon-edit"></i></a>
-            <a onclick="admin.tree.delete({{ $branch[$keyName] }})" data-id="{{ $branch[$keyName] }}" class="tree_branch_delete"><i class="icon-trash"></i></a>
+        <span class="dd-content">{!! $branchCallback($branch) !!}</span>
+        <span class="dd-actions dd-nodrag">
+            <a href="{{ url("$path/$branch[$keyName]/edit").$branchQuery }}" title="{{ __('admin.edit') }}"><i class="icon-edit"></i></a>
+            <a onclick="admin.tree.delete({{ $branch[$keyName] }})" data-id="{{ $branch[$keyName] }}" class="tree_branch_delete" title="{{ __('admin.delete') }}"><i class="icon-trash"></i></a>
         </span>
     </div>
     @if(isset($branch['children']))

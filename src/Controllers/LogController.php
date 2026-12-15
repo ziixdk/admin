@@ -26,15 +26,15 @@ class LogController extends AdminController
         $grid->model()->orderBy('id', 'DESC');
 
         $grid->column('id', 'ID')->sortable();
-        $grid->column('user.name', 'User');
-        $grid->column('method')->display(function ($method) {
+        $grid->column('user.name', admin_text('admin.log_user', 'User'));
+        $grid->column('method', admin_text('admin.log_method', 'Method'))->display(function ($method) {
             $color = Arr::get(OperationLog::$methodColors, $method, 'grey');
 
             return "<span class=\"badge bg-$color\">$method</span>";
         });
-        $grid->column('path')->label('info');
-        $grid->column('ip')->label('primary');
-        $grid->column('input')->display(function ($input) {
+        $grid->column('path', admin_text('admin.log_path', 'Path'))->label('info');
+        $grid->column('ip', admin_text('admin.log_ip', 'IP'))->label('primary');
+        $grid->column('input', admin_text('admin.log_input', 'Input'))->display(function ($input) {
             $input = json_decode($input, true);
             $input = Arr::except($input, ['_pjax', '_token', '_method', '_previous_']);
             if (empty($input)) {
@@ -56,10 +56,10 @@ class LogController extends AdminController
         $grid->filter(function (Grid\Filter $filter) {
             $userModel = config('admin.database.users_model');
 
-            $filter->equal('user_id', 'User')->select($userModel::all()->pluck('name', 'id'));
-            $filter->equal('method')->select(array_combine(OperationLog::$methods, OperationLog::$methods));
-            $filter->like('path');
-            $filter->equal('ip');
+            $filter->equal('user_id', admin_text('admin.log_user', 'User'))->select($userModel::all()->pluck('name', 'id'));
+            $filter->equal('method', admin_text('admin.log_method', 'Method'))->select(array_combine(OperationLog::$methods, OperationLog::$methods));
+            $filter->like('path', admin_text('admin.log_path', 'Path'));
+            $filter->equal('ip', admin_text('admin.log_ip', 'IP'));
         });
 
         return $grid;

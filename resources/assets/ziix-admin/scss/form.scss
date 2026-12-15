@@ -38,6 +38,11 @@
         .hide {
             display: none;
         }
+
+        /* room for a dozen tabs on one line */
+        .nav-link {
+            padding: 0.5rem 0.6rem;
+        }
     }
 }
 .form .nav-tabs-custom {

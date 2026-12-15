@@ -5,9 +5,10 @@
 admin.toastr = {
 
     defaults : {
+        // below the navbar, so a toast never covers the user menu
         offset: {
             x: 0,
-            y: -6
+            y: 52
           },
         duration: 3000,
         close: true,
